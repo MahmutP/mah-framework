@@ -5,11 +5,11 @@
 **A Powerful, Modular, and Extensible CLI Framework for Python.**
 **Python ile Geliştirilmiş, Modüler ve Genişletilebilir CLI Çatısı**
 
-[![Python Version](https://img.shields.io/badge/python-3.8%2B-blue?style=for-the-badge&logo=python)](https://www.python.org/)
+[![Python Version](https://img.shields.io/badge/python-3.10%2B-blue?style=for-the-badge&logo=python)](https://www.python.org/)
 [![License](https://img.shields.io/badge/license-Apache%202.0-green?style=for-the-badge)](LICENSE)
 [![Maintenance](https://img.shields.io/badge/maintained-yes-brightgreen?style=for-the-badge)](https://github.com/MahmutP/mah-framework/graphs/commit-activity)
-[![Build Status](https://img.shields.io/badge/build-passing-brightgreen?style=for-the-badge)](#)
-[![Coverage](https://img.shields.io/badge/coverage-100%25-brightgreen?style=for-the-badge)](#)
+![CI](https://img.shields.io/badge/CI-not%20configured-lightgrey?style=for-the-badge)
+![Tests](https://img.shields.io/badge/tests-602%20collected-blue?style=for-the-badge)
 
 [🇬🇧 English](#-english) | [🇹🇷 Türkçe](#-türkçe)
 
@@ -34,13 +34,13 @@
 *   **💾 Persistent History**: Command history is saved locally (`.mah_history`) and preserved across sessions.
 *   **📝 Comprehensive Logging**: Powered by `loguru`, this system tracks application events, errors, and command executions in `config/logs/` with automatic rotation and retention.
 *   **🛠️ System Utilities**: Includes tools for cache cleaning and log management (`pycache_sil.sh`).
-*   **🌐 Network Ready**: Built-in support for libraries like `telnetlib3` and `psutil` for network and system management tasks.
-*   **🛡️ Type Safe & Tested**: 100% type-annotated codebase with comprehensive unit tests (`pytest` & `mypy`), ensuring high reliability.
+*   **🌐 Network Ready**: Built-in support for libraries like `psutil` for network and system management tasks.
+*   **🛡️ Type Checked & Tested**: `core/` and `commands/` are checked with `mypy`; 602 tests are collected with `pytest`. Coverage is **not measured yet** (no CI workflow).
 
 ### 📊 Project Statistics
-*   **22** Commands (including `repo`, `download`, `checkupdate`, `plugins`)
-*   **50+** Modules (Payloads, Recon, Scanners, Post-Exploitation)
-*   **100%** Test Coverage (`462 items collected`)
+*   **25** Commands (including `repo`, `download`, `checkupdate`, `plugins`)
+*   **69** Module files (Payloads, Recon, Scanners, Post-Exploitation)
+*   **602** tests collected with `pytest --collect-only -q` (coverage not yet measured)
 *   **Plugins System**, **Remote Repositories**, **Chimera Agent Builder** & **Advanced Logging**
 
 ### 💡 Development Note
@@ -93,6 +93,8 @@ mah-framework/
 ```
 
 ### 🛠️ Installation
+
+> **Requirements: Python 3.10+ (verified on 3.14).** The code evaluates PEP 604 unions (`str | None`) and built-in generics (`list[str]`) at import time, and pinned dependencies `pytest==9.0.2` / `Pillow==12.0.0` require ≥3.10. Python 3.8/3.9 are **not supported**. The pinned `pyinstaller==6.19.0` currently declares `<3.15`, so use 3.10–3.14 for the full toolchain.
 
 1.  **Clone the Repository**
     ```bash
@@ -232,13 +234,13 @@ pytest                           # Run all tests
 *   **🧠 Akıllı Etkileşim**: `prompt_toolkit` desteği ile otomatik tamamlama ve komut geçmişi özellikleri.
 *   **📝 Kapsamlı Loglama**: `loguru` ile güçlendirilmiş bu sistem, uygulama olaylarını, hataları ve komutları `config/logs/` altında kayıt altına alır; otomatik rotasyon ve saklama özelliklerine sahiptir.
 *   **🛠️ Sistem Araçları**: Gereksiz önbellek ve eski log dosyalarını temizlemek için hazır bakım aracı (`pycache_sil.sh`).
-*   **🌐 Ağ Hazırlığı**: Ağ ve sistem yönetimi için `telnetlib3` ve `psutil` gibi kütüphane destekleri.
-*   **🛡️ Tip Güvenli ve Test Edilmiş**: %100 tip güvenliği (Type Safety) ve kapsayıcı birim testleri (`pytest` & `mypy`) ile yüksek kararlılık sağlar.
+*   **🌐 Ağ Hazırlığı**: Ağ ve sistem yönetimi için `psutil` gibi kütüphane destekleri.
+*   **🛡️ Tip Kontrolü ve Testler**: `core/` ve `commands/` `mypy` ile kontrol edilir; `pytest` ile 602 test toplanır. Kod kapsamı **henüz ölçülmüyor** (CI workflow yok).
 
 ### 📊 Proje İstatistikleri
-*   **22** Komut (yeni eklenenler: `repo`, `download`, `checkupdate`, `plugins`, `reload`)
-*   **50+** Modül (Payload'lar, Keşif, Tarayıcılar, Post-Exploitation)
-*   **%100** Test Kapsamı (`462 items collected`)
+*   **25** Komut (yeni eklenenler: `repo`, `download`, `checkupdate`, `plugins`, `reload`)
+*   **69** Modül dosyası (Payload'lar, Keşif, Tarayıcılar, Post-Exploitation)
+*   `pytest --collect-only -q` ile **602** test toplandı (kapsam ölçülmüyor)
 *   **Plugin Sistemi**, **Uzak Depo (Repository) Yöneticisi**, **Chimera Agent Builder** & **Gelişmiş Loglama**
 
 ### 💡 Geliştirme Notu
@@ -291,6 +293,8 @@ mah-framework/
 ```
 
 ### 🛠️ Kurulum
+
+> **Gereksinim: Python 3.10+ (3.14'te doğrulandı).** Kod, içe aktarma sırasında PEP 604 birleşimlerini (`str | None`) ve yerleşik jenerikleri (`list[str]`) değerlendirir; sabitlenen `pytest==9.0.2` ve `Pillow==12.0.0` da ≥3.10 ister. Python 3.8/3.9 **desteklenmez**. Sabitlenen `pyinstaller==6.19.0` şu an `<3.15` bildiriyor; tam araç zinciri için 3.10–3.14 kullanın.
 
 1.  **Projeyi Klonlayın**
     ```bash

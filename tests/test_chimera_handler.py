@@ -16,7 +16,63 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 # Import necessary modules
 from core.shared_state import shared_state
-from modules.payloads.python.chimera.handler import Handler
+from modules.payloads.python.chimera.handler import (
+    Handler,
+    discover_local_modules,
+    format_local_modules,
+)
+
+
+class TestChimeraModuleDiscovery(unittest.TestCase):
+    """Operatör tarafındaki yüklenebilir modül keşfi testleri."""
+
+    def test_discovers_modules_with_summary(self):
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            (base / "alpha.py").write_text(
+                '"""Alpha modülü: sistem bilgisi.\n\nDetay.\n"""\n'
+                "def run():\n    return 'a'\n",
+                encoding="utf-8",
+            )
+            (base / "beta.py").write_text(
+                "def helper():\n    return 'b'\n", encoding="utf-8"
+            )
+            (base / "_private.py").write_text("x = 1\n", encoding="utf-8")
+
+            modules = discover_local_modules(base)
+            names = [m["name"] for m in modules]
+
+            self.assertEqual(names, ["alpha", "beta"])
+            self.assertEqual(modules[0]["summary"], "Alpha modülü: sistem bilgisi.")
+
+    def test_format_lists_usage_hints(self):
+        modules = [
+            {"name": "alpha", "path": "/tmp/alpha.py", "summary": "Alpha modülü"}
+        ]
+
+        text = format_local_modules(modules, "/tmp")
+
+        self.assertIn("Yüklenebilir yerel modüller", text)
+        self.assertIn("alpha", text)
+        self.assertIn("loadmodule", text)
+        self.assertIn("runmodule", text)
+        self.assertIn("listmodules", text)
+
+    def test_format_handles_missing_directory(self):
+        text = format_local_modules([], "/tmp/does-not-exist")
+
+        self.assertIn("Yüklenebilir modül bulunamadı", text)
+        self.assertIn("loadmodule", text)
+
+    def test_default_directory_contains_post_modules(self):
+        modules = discover_local_modules()
+        names = {m["name"] for m in modules}
+
+        self.assertIn("enum_system", names)
+        self.assertIn("example_post", names)
 
 
 class TestChimeraHandler(unittest.TestCase):
@@ -78,6 +134,20 @@ class TestChimeraHandler(unittest.TestCase):
 
         result = self.handler.recv_data()
         self.assertEqual(result, test_response)
+
+    @patch("modules.payloads.python.chimera.handler.print")
+    @patch("builtins.input", side_effect=["modules", KeyboardInterrupt])
+    def test_modules_command_lists_local_candidates(self, mock_input, mock_print):
+        """'modules' komutu yüklenebilir yerel modülleri listeler."""
+        self.handler.session_id = 7
+
+        self.handler.interactive_session()
+
+        output = "\n".join(str(call.args[0]) for call in mock_print.call_args_list)
+        self.assertIn("Yüklenebilir yerel modüller", output)
+        self.assertIn("enum_system", output)
+        self.assertIn("loadmodule", output)
+        self.assertIn("runmodule", output)
 
     @patch("ssl.SSLContext")
     @patch("builtins.print")

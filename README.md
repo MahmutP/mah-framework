@@ -9,7 +9,7 @@
 [![License](https://img.shields.io/badge/license-Apache%202.0-green?style=for-the-badge)](LICENSE)
 [![Maintenance](https://img.shields.io/badge/maintained-yes-brightgreen?style=for-the-badge)](https://github.com/MahmutP/mah-framework/graphs/commit-activity)
 ![CI](https://img.shields.io/badge/CI-not%20configured-lightgrey?style=for-the-badge)
-![Tests](https://img.shields.io/badge/tests-611%20collected-blue?style=for-the-badge)
+![Tests](https://img.shields.io/badge/tests-617%20collected-blue?style=for-the-badge)
 
 [🇬🇧 English](#-english) | [🇹🇷 Türkçe](#-türkçe)
 
@@ -35,12 +35,12 @@
 *   **📝 Comprehensive Logging**: Powered by `loguru`, this system tracks application events, errors, and command executions in `config/logs/` with automatic rotation and retention.
 *   **🛠️ System Utilities**: Includes tools for cache cleaning and log management (`pycache_sil.sh`).
 *   **🌐 Network Ready**: Built-in support for libraries like `psutil` for network and system management tasks.
-*   **🛡️ Type Checked & Tested**: `core/` and `commands/` are checked with `mypy`; 611 tests are collected with `pytest`. Coverage is **not measured yet** (no CI workflow).
+*   **🛡️ Type Checked & Tested**: `core/` and `commands/` are checked with `mypy`; 617 tests are collected with `pytest`. Coverage is **not measured yet** (no CI workflow).
 
 ### 📊 Project Statistics
 *   **25** Commands (including `repo`, `download`, `checkupdate`, `plugins`)
 *   **69** Module files (Payloads, Recon, Scanners, Post-Exploitation)
-*   **611** tests collected with `pytest --collect-only -q` (coverage not yet measured)
+*   **617** tests collected with `pytest --collect-only -q` (coverage not yet measured)
 *   **Plugins System**, **Remote Repositories**, **Chimera Agent Builder** & **Advanced Logging**
 
 ### 💡 Development Note
@@ -235,12 +235,12 @@ pytest                           # Run all tests
 *   **📝 Kapsamlı Loglama**: `loguru` ile güçlendirilmiş bu sistem, uygulama olaylarını, hataları ve komutları `config/logs/` altında kayıt altına alır; otomatik rotasyon ve saklama özelliklerine sahiptir.
 *   **🛠️ Sistem Araçları**: Gereksiz önbellek ve eski log dosyalarını temizlemek için hazır bakım aracı (`pycache_sil.sh`).
 *   **🌐 Ağ Hazırlığı**: Ağ ve sistem yönetimi için `psutil` gibi kütüphane destekleri.
-*   **🛡️ Tip Kontrolü ve Testler**: `core/` ve `commands/` `mypy` ile kontrol edilir; `pytest` ile 611 test toplanır. Kod kapsamı **henüz ölçülmüyor** (CI workflow yok).
+*   **🛡️ Tip Kontrolü ve Testler**: `core/` ve `commands/` `mypy` ile kontrol edilir; `pytest` ile 617 test toplanır. Kod kapsamı **henüz ölçülmüyor** (CI workflow yok).
 
 ### 📊 Proje İstatistikleri
 *   **25** Komut (yeni eklenenler: `repo`, `download`, `checkupdate`, `plugins`, `reload`)
 *   **69** Modül dosyası (Payload'lar, Keşif, Tarayıcılar, Post-Exploitation)
-*   `pytest --collect-only -q` ile **611** test toplandı (kapsam ölçülmüyor)
+*   `pytest --collect-only -q` ile **617** test toplandı (kapsam ölçülmüyor)
 *   **Plugin Sistemi**, **Uzak Depo (Repository) Yöneticisi**, **Chimera Agent Builder** & **Gelişmiş Loglama**
 
 ### 💡 Geliştirme Notu

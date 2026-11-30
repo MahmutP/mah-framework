@@ -111,12 +111,22 @@ File upload, download, and directory management operations.
 #### 2.5. In-Memory Module Loading
 Send Python modules to the target via the Handler and execute them directly in RAM. Nothing is written to the disk.
 
-*   **loadmodule <module_path/.py_file>:** Loads the specified python file into memory.
+*   **modules** (or bare **loadmodule**): Lists the modules available on the operator side (`modules/post/chimera/`) with their one-line description. Start here if you do not know what can be loaded.
     ```
-    chimera (1) > loadmodule modules/post/example_module.py
+    chimera (1) > modules
     ```
-*   **listmodules:** Lists modules successfully loaded into RAM and ready for use.
-*   **runmodule <module_name>:** Executes the loaded module's `run()` function in-memory on the target machine.
+*   **loadmodule <module_path/.py_file>:** Reads the file **on your machine**, base64-encodes it and loads it into the agent's memory. Passing a directory lists that directory instead.
+    ```
+    chimera (1) > loadmodule modules/post/chimera/example_post.py
+    ```
+*   **listmodules:** Lists the modules loaded in the agent's memory together with their public functions.
+*   **runmodule <module_name> [function]:** Calls a public function of a loaded module. Defaults to `run`; a wrong name lists the available functions.
+    ```
+    chimera (1) > runmodule example_post run
+    chimera (1) > runmodule example_post network
+    ```
+
+Module contract: a single `.py` file, standard library only (no third-party packages), no top-level work, public functions return `str`. Module name is the file name without the extension; loading the same name again overwrites the previous one, and loaded modules are lost when the agent restarts.
 
 #### 2.6. Surveillance
 Used to monitor user activities and collect information.
@@ -270,12 +280,22 @@ Dosya yükleme, indirme ve dizin yönetimi işlemleri.
 #### 2.5. Modül Yükleme (In-Memory Module Loading)
 Handler üzerinden hedefe Python modülleri gönderip doğrudan RAM üzerinde çalıştırabilirsiniz. Disk'e hiçbir şey yazılmaz.
 
-*   **loadmodule <modül_yolu/.py_dosyasi>:** Belirtilen python dosyasını belleğe yükler.
+*   **modules** (veya argümansız **loadmodule**): Operatör tarafında (`modules/post/chimera/`) yüklenebilecek modülleri tek satır açıklamalarıyla listeler. "Hangi modülü yükleyebilirim?" sorusunun cevabı buradadır.
     ```
-    chimera (1) > loadmodule modules/post/example_module.py
+    chimera (1) > modules
     ```
-*   **listmodules:** RAM'e başarılı şekilde yüklenmiş ve kullanıma hazır modülleri listeler.
-*   **runmodule <modül_ismi>:** Yüklenmiş modülün `run()` fonksiyonunu hedef makinede in-memory çalıştırır.
+*   **loadmodule <modül_yolu/.py_dosyasi>:** Dosyayı **sizin makinenizde** okur, base64'e çevirir ve ajanın belleğine yükler. Dizin verirseniz o dizini listeler.
+    ```
+    chimera (1) > loadmodule modules/post/chimera/example_post.py
+    ```
+*   **listmodules:** Ajanın belleğine yüklenmiş modülleri public fonksiyonlarıyla birlikte listeler.
+*   **runmodule <modül_ismi> [fonksiyon]:** Yüklü modülün public bir fonksiyonunu çağırır. Varsayılan `run`'dır; yanlış isim verilirse mevcut fonksiyonlar listelenir.
+    ```
+    chimera (1) > runmodule example_post run
+    chimera (1) > runmodule example_post network
+    ```
+
+Modül sözleşmesi: tek `.py` dosyası, yalnızca standart kütüphane (üçüncü parti paket yok), üst seviyede iş yapmayan, public fonksiyonları `str` döndüren modüller. Modül adı dosya adıdır (uzantısız); aynı adla ikinci yükleme öncekini ezer ve ajan yeniden başlarsa yüklü modüller kaybolur.
 
 #### 2.6. Gözetleme (Surveillance)
 Kullanıcı aktivitelerini izlemek ve bilgi toplamak için kullanılır.

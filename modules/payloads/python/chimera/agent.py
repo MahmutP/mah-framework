@@ -3735,6 +3735,18 @@ class ChimeraAgent:
         # C2 soketi (self.sock) DOKUNULMAZ — bağlantı kopmaz
         return "__SHELL_COMPLETED__"
 
+    @staticmethod
+    def _module_functions(module: types.ModuleType) -> list[str]:
+        """Modülde tanımlı public fonksiyon adlarını sıralı döndürür."""
+        module_name = getattr(module, "__name__", "")
+        return sorted(
+            name
+            for name, obj in vars(module).items()
+            if callable(obj)
+            and not name.startswith("_")
+            and getattr(obj, "__module__", None) == module_name
+        )
+
     def execute_command(self, cmd: str) -> str:
         """Sistem komutu çalıştırır.
 
@@ -4089,7 +4101,19 @@ class ChimeraAgent:
                 sys.modules[module_name] = mod
                 self.loaded_modules[module_name] = mod
 
-                return f"[+] Modül '{module_name}' hafızaya yüklendi."
+                funcs = self._module_functions(mod)
+                if not funcs:
+                    return (
+                        f"[+] Modül '{module_name}' başarıyla yüklendi.\n"
+                        "    Public fonksiyon yok; üst seviye kod çalıştı."
+                    )
+
+                default_func = "run" if "run" in funcs else funcs[0]
+                return (
+                    f"[+] Modül '{module_name}' başarıyla yüklendi.\n"
+                    f"    Fonksiyonlar: {', '.join(funcs)}\n"
+                    f"    Çalıştır: runmodule {module_name} {default_func}"
+                )
             except Exception as e:
                 return f"[!] Modül yükleme hatası: {e!s}"
 
@@ -4105,12 +4129,19 @@ class ChimeraAgent:
                 args = parts[3:]
 
                 if module_name not in self.loaded_modules:
-                    return f"[!] Hata: '{module_name}' modülü yüklü değil."
+                    return (
+                        f"[!] Hata: '{module_name}' modülü yüklü değil. "
+                        "Yüklemek için: loadmodule <dosya> — liste: listmodules"
+                    )
 
                 mod = self.loaded_modules[module_name]
 
                 if not hasattr(mod, func_name):
-                    return f"[!] Hata: '{func_name}' fonksiyonu bulunamadı."
+                    available = ", ".join(self._module_functions(mod)) or "yok"
+                    return (
+                        f"[!] Hata: '{func_name}' fonksiyonu bulunamadı. "
+                        f"Mevcut fonksiyonlar: {available}"
+                    )
 
                 # Fonksiyonu çalıştır
                 func = getattr(mod, func_name)
@@ -4131,10 +4162,14 @@ class ChimeraAgent:
 
         elif cmd.strip() == "listmodules":
             if not self.loaded_modules:
-                return "[-] Yüklü modül yok."
-            return "Yüklü Modüller:\n" + "\n".join(
-                [f"- {name}" for name in self.loaded_modules]
-            )
+                return "[-] Yüklü modül yok. Yüklemek için: loadmodule <dosya>"
+            lines = ["Yüklü Modüller:"]
+            for name, mod in self.loaded_modules.items():
+                funcs = self._module_functions(mod)
+                funcs_text = ", ".join(funcs) if funcs else "(fonksiyon yok)"
+                lines.append(f"- {name}: {funcs_text}")
+            lines.append("Çalıştır: runmodule <ad> [fonksiyon]")
+            return "\n".join(lines)
 
         # Özel komutlar - Dizin Değiştirme (cd)
         if cmd_lower.startswith("cd "):

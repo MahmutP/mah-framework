@@ -1,6 +1,6 @@
 """
 Chimera In-Memory Module Loading Tests
-Agent'ın modül yükleme ve çalıştırma yeteneklerini test eder.
+Agent'ın modül yükleme, listeleme ve çalıştırma yeteneklerini test eder.
 """
 
 import base64
@@ -30,7 +30,10 @@ def _load_chimera_agent_class():
 ChimeraAgent = _load_chimera_agent_class()
 
 
-@unittest.skip("Bu özellik (In-Memory Module Loading) henüz implement edilmedi.")
+def _b64(source: str) -> str:
+    return base64.b64encode(source.encode()).decode()
+
+
 class TestModuleLoading(unittest.TestCase):
     """In-Memory Module Loading testleri"""
 
@@ -38,109 +41,106 @@ class TestModuleLoading(unittest.TestCase):
         self.agent = ChimeraAgent("127.0.0.1", 9999)
 
     def test_loadmodule_basic(self):
-        """Basit bir modül yükleme testi"""
-        # Test modülü
-        test_code = """
-def hello():
-    return "Hello from module!"
-
-def add(a, b):
-    return a + b
-"""
-        encoded = base64.b64encode(test_code.encode()).decode()
-        cmd = f"loadmodule testmod {encoded}"
-
-        result = self.agent.execute_command(cmd)
+        """Modül yüklenir ve public fonksiyonlar raporlanır."""
+        result = self.agent.execute_command(
+            "loadmodule testmod "
+            + _b64(
+                "def hello():\n"
+                "    return 'Hello from module!'\n"
+                "def add(a, b):\n"
+                "    return a + b\n"
+            )
+        )
 
         self.assertIn("başarıyla yüklendi", result)
+        self.assertIn("add, hello", result)
+        self.assertIn("runmodule testmod add", result)
         self.assertIn("testmod", self.agent.loaded_modules)
 
+    def test_loadmodule_without_public_functions(self):
+        """Sadece üst seviye kod içeren modül de yüklenebilir."""
+        result = self.agent.execute_command(
+            "loadmodule sideeffect " + _b64("VALUE = 42\n")
+        )
+
+        self.assertIn("başarıyla yüklendi", result)
+        self.assertIn("Public fonksiyon yok", result)
+
     def test_loadmodule_invalid_base64(self):
-        """Geçersiz base64 ile hata kontrolü"""
-        cmd = "loadmodule badmod invalid_base64!!!"
-        result = self.agent.execute_command(cmd)
-
-        self.assertIn("Base64 decode hatası", result)
-
-    def test_loadmodule_syntax_error(self):
-        """Syntax hatası olan modül yükleme"""
-        bad_code = "def broken(\n    return 'oops'"
-        encoded = base64.b64encode(bad_code.encode()).decode()
-        cmd = f"loadmodule broken {encoded}"
-
-        result = self.agent.execute_command(cmd)
+        """Geçersiz base64 yükleme hatası döndürür."""
+        result = self.agent.execute_command("loadmodule badmod invalid_base64!!!")
 
         self.assertIn("Modül yükleme hatası", result)
 
-    def test_runmodule_success(self):
-        """Yüklenmiş modülün fonksiyonunu çalıştırma"""
-        # Önce modülü yükle
-        test_code = """
-def greet(name):
-    return f"Merhaba, {name}!"
-"""
-        encoded = base64.b64encode(test_code.encode()).decode()
-        self.agent.execute_command(f"loadmodule greeter {encoded}")
+    def test_loadmodule_syntax_error(self):
+        """Syntax hatası olan modül yüklenemez."""
+        result = self.agent.execute_command(
+            "loadmodule broken " + _b64("def broken(\n    return 'oops'")
+        )
 
-        # Fonksiyonu çalıştır
+        self.assertIn("Modül yükleme hatası", result)
+        self.assertNotIn("broken", self.agent.loaded_modules)
+
+    def test_runmodule_success(self):
+        """Yüklenmiş modülün fonksiyonu çalıştırılır."""
+        self.agent.execute_command(
+            "loadmodule greeter "
+            + _b64("def greet(name):\n    return f'Merhaba, {name}!'\n")
+        )
+
         result = self.agent.execute_command("runmodule greeter greet Chimera")
 
-        self.assertIn("Sonuç:", result)
-        self.assertIn("Merhaba, Chimera!", result)
+        self.assertEqual(result, "Merhaba, Chimera!")
 
     def test_runmodule_module_not_loaded(self):
-        """Yüklenmemiş modül çalıştırma hatası"""
+        """Yüklenmemiş modül çalıştırma hatası yol gösterir."""
         result = self.agent.execute_command("runmodule nonexistent func")
 
         self.assertIn("yüklü değil", result)
+        self.assertIn("listmodules", result)
 
-    def test_runmodule_function_not_found(self):
-        """Modülde olmayan fonksiyon çağırma"""
-        test_code = "def foo(): return 'bar'"
-        encoded = base64.b64encode(test_code.encode()).decode()
-        self.agent.execute_command(f"loadmodule testmod {encoded}")
+    def test_runmodule_function_not_found_lists_available(self):
+        """Olmayan fonksiyon çağrısında mevcut fonksiyonlar listelenir."""
+        self.agent.execute_command(
+            "loadmodule testmod " + _b64("def foo():\n    return 'bar'\n")
+        )
 
         result = self.agent.execute_command("runmodule testmod nonexistent")
 
         self.assertIn("fonksiyonu bulunamadı", result)
+        self.assertIn("Mevcut fonksiyonlar: foo", result)
 
     def test_listmodules_empty(self):
-        """Hiç modül yüklenmemişken listele"""
+        """Hiç modül yüklenmemişken yol gösterilir."""
         result = self.agent.execute_command("listmodules")
 
-        self.assertIn("Yüklenmiş modül yok", result)
+        self.assertIn("Yüklü modül yok", result)
+        self.assertIn("loadmodule", result)
 
     def test_listmodules_with_modules(self):
-        """Modüller yüklendiğinde listele"""
-        # İki modül yükle
-        code1 = "def func1(): pass\ndef func2(): pass"
-        code2 = "def helper(): pass"
-
-        enc1 = base64.b64encode(code1.encode()).decode()
-        enc2 = base64.b64encode(code2.encode()).decode()
-
-        self.agent.execute_command(f"loadmodule mod1 {enc1}")
-        self.agent.execute_command(f"loadmodule mod2 {enc2}")
+        """Yüklü modüller fonksiyonlarıyla birlikte listelenir."""
+        self.agent.execute_command(
+            "loadmodule mod1 " + _b64("def func1():\n    pass\ndef func2():\n    pass\n")
+        )
+        self.agent.execute_command(
+            "loadmodule mod2 " + _b64("def helper():\n    pass\n")
+        )
 
         result = self.agent.execute_command("listmodules")
 
-        self.assertIn("Yüklenmiş modüller:", result)
-        self.assertIn("mod1", result)
-        self.assertIn("mod2", result)
-        self.assertIn("func1", result)
-        self.assertIn("func2", result)
-        self.assertIn("helper", result)
+        self.assertIn("Yüklü Modüller:", result)
+        self.assertIn("mod1: func1, func2", result)
+        self.assertIn("mod2: helper", result)
+        self.assertIn("runmodule", result)
 
     def test_module_isolation(self):
         """Modüller birbirinden izole olmalı"""
-        code1 = "x = 10\ndef get_x(): return x"
-        code2 = "x = 20\ndef get_x(): return x"
-
-        enc1 = base64.b64encode(code1.encode()).decode()
-        enc2 = base64.b64encode(code2.encode()).decode()
-
-        self.agent.execute_command(f"loadmodule mod1 {enc1}")
-        self.agent.execute_command(f"loadmodule mod2 {enc2}")
+        self.agent.execute_command(
+            "loadmodule mod1 " + _b64("x = 10\ndef get_x():\n    return x\n")
+        )
+        self.agent.execute_command(
+            "loadmodule mod2 " + _b64("x = 20\ndef get_x():\n    return x\n")
+        )
 
         result1 = self.agent.execute_command("runmodule mod1 get_x")
         result2 = self.agent.execute_command("runmodule mod2 get_x")
@@ -150,19 +150,18 @@ def greet(name):
 
     def test_module_can_import_stdlib(self):
         """Modül içinden stdlib import edilebilmeli"""
-        code = """
-import os
-import platform
-
-def get_info():
-    return f"{platform.system()} - PID: {os.getpid()}"
-"""
-        encoded = base64.b64encode(code.encode()).decode()
-        self.agent.execute_command(f"loadmodule sysinfo {encoded}")
+        self.agent.execute_command(
+            "loadmodule sysinfo "
+            + _b64(
+                "import os\n"
+                "import platform\n"
+                "def get_info():\n"
+                "    return f'{platform.system()} - PID: {os.getpid()}'\n"
+            )
+        )
 
         result = self.agent.execute_command("runmodule sysinfo get_info")
 
-        self.assertIn("Sonuç:", result)
         self.assertIn("PID:", result)
 
 

@@ -27,15 +27,17 @@ def _peer_alive(client_sock: Any) -> bool:
         return False
 
     flags = socket.MSG_PEEK | getattr(socket, "MSG_DONTWAIT", 0)
-    probe = socket.socket(fileno=fd)
+    probe: socket.socket | None = None
     try:
+        probe = socket.socket(fileno=fd)
         return bool(probe.recv(1, flags))
     except (BlockingIOError, InterruptedError):
         return True
     except (OSError, ValueError):
         return False
     finally:
-        probe.detach()
+        if probe is not None:
+            probe.detach()
 
 
 class BaseHandler:

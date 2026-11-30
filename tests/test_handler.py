@@ -520,6 +520,18 @@ class TestKeepConnectionAlive(unittest.TestCase):
         finally:
             a.close()
 
+    def test_peer_alive_survives_probe_socket_error(self):
+        """FD başka thread'de kapandıysa OSError handler akışına sızmamalı."""
+        a, b = socket.socketpair()
+        handler = ConcreteHandler({"LHOST": "127.0.0.1", "LPORT": 0})
+        try:
+            b.sendall(b"x")  # select'i hazır yap; _peer_alive yoluna gir
+            with patch("core.handler.socket.socket", side_effect=OSError("bad fd")):
+                self.assertTrue(handler.peer_connection_closed(a))
+        finally:
+            a.close()
+            b.close()
+
     def test_keep_connection_alive_exits_when_peer_closes(self):
         a, b = socket.socketpair()
         handler = ConcreteHandler({"LHOST": "127.0.0.1", "LPORT": 0})

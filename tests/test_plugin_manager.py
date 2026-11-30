@@ -81,6 +81,56 @@ def test_enable_disable_plugin(plugin_manager, mock_plugin):
     assert mock_plugin.Enabled is True
 
 
+def test_load_plugins_multiple_classes_in_one_file(plugin_manager):
+    """Bir dosyadaki tüm plugin sınıfları yüklenmeli (break kaldırıldı)."""
+    plugin_file = plugin_manager.plugins_dir / "multi.py"
+    plugin_file.write_text(
+        "from core.plugin import BasePlugin\n\n"
+        "class FirstPlugin(BasePlugin):\n"
+        "    Name = 'First'\n"
+        "    Enabled = False\n"
+        "    def get_hooks(self):\n"
+        "        return {}\n\n"
+        "class SecondPlugin(BasePlugin):\n"
+        "    Name = 'Second'\n"
+        "    Enabled = False\n"
+        "    def get_hooks(self):\n"
+        "        return {}\n",
+        encoding="utf-8",
+    )
+
+    plugin_manager.load_plugins()
+
+    assert set(plugin_manager.plugins) == {
+        "multi.FirstPlugin",
+        "multi.SecondPlugin",
+    }
+
+
+def test_failed_on_load_plugin_is_not_registered(plugin_manager):
+    """on_load hata veren plugin kaydedilmemeli ve hook almamalı."""
+    plugin_file = plugin_manager.plugins_dir / "broken.py"
+    plugin_file.write_text(
+        "from core.hooks import HookType\n"
+        "from core.plugin import BasePlugin\n\n"
+        "def handler(**kwargs):\n"
+        "    pass\n\n"
+        "class BrokenPlugin(BasePlugin):\n"
+        "    Name = 'Broken'\n"
+        "    Enabled = True\n"
+        "    def on_load(self):\n"
+        "        raise RuntimeError('boom')\n"
+        "    def get_hooks(self):\n"
+        "        return {HookType.ON_STARTUP: handler}\n",
+        encoding="utf-8",
+    )
+
+    plugin_manager.load_plugins()
+
+    assert "broken" not in plugin_manager.plugins
+    assert plugin_manager.hooks[HookType.ON_STARTUP] == []
+
+
 def test_hook_priority(plugin_manager):
     """Düşük priority'li handler önce mi çalışıyor?"""
     call_order = []

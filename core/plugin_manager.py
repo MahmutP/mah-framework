@@ -140,39 +140,53 @@ class PluginManager:
                 else:
                     spec.loader.exec_module(module)
 
-                # 5. BasePlugin'den türetilmiş sınıfları bul.
-                for name, obj in module.__dict__.items():
+                # 5. Bu dosyada tanımlı BasePlugin alt sınıflarını bul.
+                plugin_classes = [
+                    obj
+                    for obj in module.__dict__.values()
                     if (
                         isinstance(obj, type)
                         and issubclass(obj, BasePlugin)
                         and obj is not BasePlugin
-                    ):
-                        # Sınıftan örnek (instance) oluştur.
+                        and getattr(obj, "__module__", None) == module.__name__
+                    )
+                ]
+                multiple_plugins = len(plugin_classes) > 1
+
+                for obj in plugin_classes:
+                    instance_name = (
+                        f"{plugin_name}.{obj.__name__}"
+                        if multiple_plugins
+                        else plugin_name
+                    )
+
+                    # Sınıftan örnek oluştur ve başlangıç kodunu çalıştır.
+                    try:
                         plugin_instance = obj()
-                        self.plugins[plugin_name] = plugin_instance
-
-                        # Eklentinin başlangıç kodunu (on_load) çalıştır.
-                        try:
-                            plugin_instance.on_load()
-                        except Exception:
-                            # Bir plugin'in yüklenirken hata vermesi diğerlerini etkilememeli.
-                            logger.exception(f"Plugin on_load hatası '{plugin_name}'")
-
-                        # Eğer plugin varsayılan olarak aktifse, hook'larını sisteme kaydet.
-                        if plugin_instance.Enabled:
-                            self._register_hooks(plugin_instance, sort_now=False)
-
-                        # POST_PLUGIN_LOAD hook tetikle
-                        self.trigger_hook(
-                            HookType.POST_PLUGIN_LOAD,
-                            plugin_name=plugin_name,
-                            plugin=plugin_instance,
+                        self.plugins[instance_name] = plugin_instance
+                        plugin_instance.on_load()
+                    except Exception:
+                        # Hatalı başlatılan plugin kaydedilmemeli ve hook almamalı.
+                        logger.exception(
+                            f"Plugin başlatma hatası '{instance_name}'"
                         )
+                        self.plugins.pop(instance_name, None)
+                        continue
 
-                        logger.info(
-                            f"Plugin yüklendi: {plugin_name} v{plugin_instance.Version}"
-                        )
-                        break  # Bir dosyada tek plugin sınıfı varsayıyoruz.
+                    # Eğer plugin varsayılan olarak aktifse, hook'larını sisteme kaydet.
+                    if plugin_instance.Enabled:
+                        self._register_hooks(plugin_instance, sort_now=False)
+
+                    # POST_PLUGIN_LOAD hook tetikle
+                    self.trigger_hook(
+                        HookType.POST_PLUGIN_LOAD,
+                        plugin_name=instance_name,
+                        plugin=plugin_instance,
+                    )
+
+                    logger.info(
+                        f"Plugin yüklendi: {instance_name} v{plugin_instance.Version}"
+                    )
 
             except SyntaxError:
                 logger.exception(f"Plugin sözdizimi hatası '{file_path}'")

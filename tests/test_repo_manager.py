@@ -110,6 +110,30 @@ class TestRepoManagerAddRemove:
         result = repo_manager.add_repo("", "https://github.com/user/repo.git")
         assert result is False
 
+    def test_add_repo_rejects_path_traversal_name(self, repo_manager):
+        """'../' içeren depo adı reddedilmeli."""
+        result = repo_manager.add_repo("../outside", "https://github.com/user/repo.git")
+        assert result is False
+        assert "../outside" not in repo_manager.repos
+
+    def test_remove_repo_does_not_delete_outside_repos_dir(self, repo_manager):
+        """Eski/bozuk kayıttaki kaçış yolu repos dizini dışını silmemeli."""
+        outside = repo_manager.repos_dir.parent / "outside"
+        outside.mkdir()
+        (outside / "keep.txt").touch()
+        repo_manager.repos["../outside"] = {
+            "url": "https://github.com/user/repo.git",
+            "added_at": "2026-11-30T00:00:00",
+            "updated_at": None,
+            "status": "added",
+        }
+
+        result = repo_manager.remove_repo("../outside")
+
+        assert result is False
+        assert outside.exists()
+        assert (outside / "keep.txt").exists()
+
     def test_add_repo_gitlab_url(self, repo_manager):
         """GitLab URL'si ile depo ekleme başarılı olmalı."""
         result = repo_manager.add_repo("gitlab", "https://gitlab.com/user/repo.git")

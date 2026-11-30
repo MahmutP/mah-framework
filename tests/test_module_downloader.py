@@ -284,6 +284,21 @@ class TestModuleDownloaderInstall:
         result = downloader.install_module("myrepo/utility.py")
         assert result is False
 
+    def test_install_rejects_module_path_traversal(self, downloader):
+        """'../' içeren modül yolu depo dışındaki dosyayı okumamalı."""
+        outside = downloader.repos_dir.parent / "secret.py"
+        outside.write_text(FAKE_MODULE_CONTENT)
+
+        result = downloader.install_module("myrepo/../../secret.py")
+
+        assert result is False
+        assert list(downloader.modules_dir.rglob("secret.py")) == []
+
+    def test_install_rejects_traversal_repo_name(self, downloader):
+        """'../' içeren depo adı reddedilmeli."""
+        result = downloader.install_module("../myrepo/auxiliary/scanner.py")
+        assert result is False
+
     @patch("core.module_downloader.subprocess.run")
     def test_install_duplicate_blocked(self, mock_pip, downloader):
         """Aynı modülü tekrar kurmak (force=False) başarısız olmalı."""

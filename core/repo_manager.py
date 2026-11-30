@@ -13,6 +13,7 @@ from rich import print
 
 from core import logger
 from core.cont import REPOS_DIR, REPOS_FILE
+from core.paths import is_safe_name, safe_join
 
 
 class RepoManager:
@@ -138,6 +139,14 @@ class RepoManager:
 
         name = name.strip().lower()
 
+        # Ad, dizin bileşeni olarak güvenli olmalı ("../" gibi kaçışlar reddedilir).
+        if not is_safe_name(name):
+            print(
+                f"[bold red]Hata:[/bold red] Geçersiz depo adı: {name!r}. "
+                "Yalnızca küçük harf, rakam, nokta, tire ve alt çizgi kullanın."
+            )
+            return False
+
         # Aynı isimde depo var mı?
         if name in self.repos:
             print(f"[bold red]Hata:[/bold red] '{name}' adında bir depo zaten kayıtlı.")
@@ -187,7 +196,15 @@ class RepoManager:
             return False
 
         # Klonlanmış dizini temizle
-        repo_path = self.repos_dir / name
+        try:
+            repo_path = safe_join(self.repos_dir, name)
+        except ValueError:
+            print(
+                f"[bold red]Hata:[/bold red] '{name}' depo dizini güvenli sınırların dışında."
+            )
+            logger.error(f"Depo silme reddedildi (yol kaçışı): {name}")
+            return False
+
         if repo_path.exists():
             try:
                 shutil.rmtree(repo_path)
@@ -263,7 +280,14 @@ class RepoManager:
         """
         repo_info = self.repos[name]
         url = repo_info["url"]
-        repo_path = self.repos_dir / name
+        try:
+            repo_path = safe_join(self.repos_dir, name)
+        except ValueError:
+            print(
+                f"[bold red]Hata:[/bold red] '{name}' depo yolu güvenli sınırların dışında."
+            )
+            logger.error(f"Depo güncelleme reddedildi (yol kaçışı): {name}")
+            return False
 
         if repo_path.exists() and (repo_path / ".git").exists():
             # Depo zaten klonlanmış, git pull yap

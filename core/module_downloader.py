@@ -15,6 +15,7 @@ from rich import print
 
 from core import logger
 from core.cont import INSTALLED_MODULES_FILE, REPOS_DIR
+from core.paths import is_safe_name, safe_join
 
 
 class ModuleDownloader:
@@ -259,12 +260,27 @@ class ModuleDownloader:
         repo_name = parts[0].strip().lower()
         module_path = parts[1].strip()
 
+        # Depo adı ve modül yolu taban dizin dışına çıkamaz (path traversal).
+        if not is_safe_name(repo_name):
+            print(f"[bold red]Hata:[/bold red] Geçersiz depo adı: {repo_name!r}")
+            return False
+
         # .py uzantısını ekle (yoksa)
         if not module_path.endswith(".py"):
             module_path += ".py"
 
+        try:
+            repo_root = safe_join(self.repos_dir, repo_name)
+            source_file = safe_join(repo_root, module_path)
+            dest_file = safe_join(self.modules_dir, module_path)
+        except ValueError as e:
+            print(f"[bold red]Hata:[/bold red] Modül yolu reddedildi: {e}")
+            logger.warning(
+                f"Modül kurulumu reddedildi (yol kaçışı): {module_identifier} -> {e}"
+            )
+            return False
+
         # Kaynak dosyayı bul
-        source_file = self.repos_dir / repo_name / module_path
         if not source_file.exists():
             print(f"[bold red]Hata:[/bold red] Modül dosyası bulunamadı: {source_file}")
             print(
@@ -296,7 +312,6 @@ class ModuleDownloader:
             print("[bold green]✓[/bold green] SHA256 imza doğrulandı.")
 
         # Hedef yolu belirle
-        dest_file = self.modules_dir / module_path
         module_key = Path(module_path).with_suffix("").as_posix()
 
         # Zaten kurulu mu kontrol et

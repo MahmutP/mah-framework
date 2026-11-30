@@ -540,46 +540,53 @@ def detect_shell_type(sock: Any, timeout: float = 3.0) -> str | None:
     Uzak shell'in türünü tespit etmeye çalışır.
     'echo $SHELL' göndererek yanıtı okur.
 
+    Soket buffer'ı boşaltılmaz; çağıranın timeout ayarı `finally` ile geri
+    yüklenir. Böylece çağrı, oturumun okuma akışını veya soket modunu bozmaz.
+
     Returns:
         Shell yolu (örn: /bin/bash) veya None.
     """
-    try:
-        # Önce buffer'daki verileri temizle
-        sock.setblocking(False)
-        try:
-            while True:
-                data = sock.recv(4096)
-                if not data:
-                    break
-        except (BlockingIOError, OSError):
-            pass
-        sock.setblocking(True)
+    start_marker = "__MAH_SHELL_DETECT__"
+    end_marker = "__MAH_END__"
 
-        sock.sendall(b"echo __MAH_SHELL_DETECT__${SHELL}__MAH_END__\n")
+    try:
+        original_timeout = sock.gettimeout()
+    except (OSError, ValueError):
+        return None
+
+    def parse(data: bytes) -> str | None:
+        decoded = data.decode("utf-8", errors="replace")
+        for part in decoded.split(start_marker)[1:]:
+            value = part.split(end_marker, 1)[0].strip()
+            # Terminal echo'su `${SHELL}` olarak döner; gerçek yanıt yol içerir.
+            if "/" in value and "$" not in value:
+                return value
+        return None
+
+    response = b""
+    try:
         sock.settimeout(timeout)
-        response = b""
-        deadline = time.time() + timeout
-        while time.time() < deadline:
+        sock.sendall(f"echo {start_marker}${{SHELL}}{end_marker}\n".encode("utf-8"))
+
+        deadline = time.monotonic() + timeout
+        while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                break
+            sock.settimeout(remaining)
             try:
                 chunk = sock.recv(4096)
-                if not chunk:
-                    break
-                response += chunk
-                if b"__MAH_END__" in response:
-                    break
-            except TimeoutError:
+            except (TimeoutError, BlockingIOError):
                 break
+            if not chunk:
+                break
+            response += chunk
+            if parse(response):
+                break
+    except (OSError, ValueError):
+        return None
+    finally:
+        with contextlib.suppress(OSError, ValueError):
+            sock.settimeout(original_timeout)
 
-        sock.settimeout(None)
-        decoded = response.decode("utf-8", errors="replace")
-        if "__MAH_SHELL_DETECT__" in decoded and "__MAH_END__" in decoded:
-            start = decoded.index("__MAH_SHELL_DETECT__") + len(
-                "__MAH_SHELL_DETECT__"
-            )
-            end = decoded.index("__MAH_END__")
-            shell_path = decoded[start:end].strip()
-            if shell_path and "/" in shell_path:
-                return shell_path
-    except Exception:
-        pass
-    return None
+    return parse(response)

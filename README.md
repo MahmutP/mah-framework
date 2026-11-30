@@ -20,7 +20,7 @@
 <a name="-english"></a>
 ## 🇬🇧 English
 
-**Mah Framework** is a robust Command Line Interface (CLI) framework developed in Python. Designed with modern terminal tools like `rich` and `prompt_toolkit`, it powers the **mahpreter** project and offers a flexible infrastructure for easily adding your own modules and commands.
+**Mah Framework** is a modular Command Line Interface (CLI) framework written in Python. Built on modern terminal libraries such as `rich` and `prompt_toolkit`, it provides a flexible infrastructure for adding your own commands, modules, payloads and plugins.
 
 ### ✨ Key Features
 
@@ -51,7 +51,7 @@ Mah Framework comes with built-in modules across various categories:
 *   **Exploit**: `vsftpd_234_backdoor` ...
 *   **Auxiliary**: `scanner/port_scanner`, `scanner/http_dir_buster`, [`recon/github_tracker`](docs/GITHUB_TRACKER.md), `scanner/vsftpd_234_scanner` ...
 *   **Forensics**: [`forensics/metadata_extractor`](docs/METADATA_MODULES.md), [`forensics/metadata_cleaner`](docs/METADATA_MODULES.md)
-*   **Payloads**: `python/shell_reverse_tcp`, `python/mahpreter/reverse_tcp`, `mahpreter/reverse_http`, `linux/bash_reverse_tcp`, `mahpreter/reverse_dns`, `php/reverse_tcp` ...
+*   **Payloads**: `python/chimera`, `python/shell_reverse_tcp`, `linux/bash_reverse_tcp`, `php/reverse_tcp`, `java/jsp_reverse_tcp`, `windows/powershell_reverse_tcp`, `mahpreter/reverse_http`, `mahpreter/reverse_dns` ...
 *   **Handler**: `exploit/multi/handler` (Unified Listener)
 *   **Example**: `hash_generator`, `toplama` ...
 *   **Plugins**: `Audit Logger`, `Session Notifier`, `Resource Monitor` ...
@@ -189,7 +189,7 @@ mahmut > checkupdate
 > ⚠️ **Important:** Run `checkupdate` periodically to ensure you're using the latest version.
 
 ### 🖥️ Session Management
-Mah Framework includes a built-in session manager to handle multiple active connections (shells, payloads). Dead peer connections (for example when a mahpreter/Chimera payload process exits) are detected and removed from the session list automatically. The **Session Notifier** plugin prints open/close alerts and can log them under `config/logs/sessions.log`.
+Mah Framework includes a built-in session manager to handle multiple active connections (shells, payloads). Dead peer connections (for example when a Chimera payload process exits) are detected and removed from the session list automatically. The **Session Notifier** plugin prints open/close alerts and can log them under `config/logs/sessions.log`.
 
 ```bash
 mahmut > sessions -l            # List active sessions
@@ -217,7 +217,7 @@ pytest                           # Run all tests
 <a name="-türkçe"></a>
 ## 🇹🇷 Türkçe
 
-**Mah Framework**, Python ile geliştirilmiş, modüler yapıya sahip ve kolayca genişletilebilir bir Komut Satırı Arayüzü (CLI) çatısıdır. `rich` ve `prompt_toolkit` gibi modern araçlarla güçlendirilmiş bu yapı, **mahpreter** projesinin temelini oluşturur.
+**Mah Framework**, Python ile geliştirilmiş, modüler yapıya sahip ve kolayca genişletilebilir bir Komut Satırı Arayüzü (CLI) çatısıdır. `rich` ve `prompt_toolkit` gibi modern araçlarla güçlendirilmiş bu yapı; kendi komutlarınızı, modüllerinizi, payload'larınızı ve eklentilerinizi ekleyebileceğiniz esnek bir altyapı sunar.
 
 ### ✨ Özellikler
 
@@ -251,7 +251,7 @@ Mah Framework, çeşitli kategorilerde yerleşik modüllerle gelir:
 *   **Exploit**: `vsftpd_234_backdoor` ...
 *   **Auxiliary**: `scanner/port_scanner`, `scanner/http_dir_buster`, [`recon/github_tracker`](docs/GITHUB_TRACKER.md), `scanner/vsftpd_234_scanner` ...
 *   **Forensics**: [`forensics/metadata_extractor`](docs/METADATA_MODULES.md), [`forensics/metadata_cleaner`](docs/METADATA_MODULES.md)
-*   **Payloads**: `python/shell_reverse_tcp`, `python/mahpreter/reverse_tcp`, `mahpreter/reverse_http`, `linux/bash_reverse_tcp`, `mahpreter/reverse_dns`, `php/reverse_tcp` ...
+*   **Payloads**: `python/chimera`, `python/shell_reverse_tcp`, `linux/bash_reverse_tcp`, `php/reverse_tcp`, `java/jsp_reverse_tcp`, `windows/powershell_reverse_tcp`, `mahpreter/reverse_http`, `mahpreter/reverse_dns` ...
 *   **Handler**: `exploit/multi/handler` (Unified Listener)
 *   **Example**: `hash_generator`, `toplama` ...
 *   **Plugins**: `Audit Logger`, `Session Notifier`, `Resource Monitor` ...
@@ -389,7 +389,7 @@ mahmut > checkupdate
 > ⚠️ **Önemli:** En son sürümü kullandığınızdan emin olmak için `checkupdate` komutunu düzenli olarak çalıştırın.
 
 ### 🖥️ Oturum Yönetimi (Sessions)
-Mah Framework, birden fazla aktif bağlantıyı (shell, payload) yönetmek için dahili bir oturum yöneticisi içerir. Karşı taraf (ör. mahpreter/Chimera payload süreci) öldüğünde bağlantı otomatik algılanır ve session listesinden düşülür. **Session Notifier** eklentisi açılış/kapanış bildirimlerini konsola basar; isteğe bağlı log: `config/logs/sessions.log`.
+Mah Framework, birden fazla aktif bağlantıyı (shell, payload) yönetmek için dahili bir oturum yöneticisi içerir. Karşı taraf (ör. bir Chimera payload süreci) öldüğünde bağlantı otomatik algılanır ve session listesinden düşülür. **Session Notifier** eklentisi açılış/kapanış bildirimlerini konsola basar; isteğe bağlı log: `config/logs/sessions.log`.
 
 ```bash
 mahmut > sessions -l            # Aktif oturumları listele

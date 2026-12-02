@@ -395,8 +395,7 @@ class PTYSession:
 
         Ctrl+C (0x03) → doğrudan uzak tarafa gönderilir (uzak işlemi durdurur).
         """
-        # Background escape karakterleri
-        BG_CHARS = {b"\x1d", b"\x1a"}  # Ctrl+], Ctrl+Z
+        # Ctrl+Z ve Ctrl+] yorumu aşağıdaki döngüde byte düzeyinde yapılır.
 
         stdin_fd = sys.stdin.fileno()
 

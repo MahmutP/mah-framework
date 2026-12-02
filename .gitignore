@@ -48,6 +48,9 @@ config/module_manifest.json
 config/module_manifest.tmp
 config/.version_cache
 
+# Chimera shell komut geçmişi (makineye özel)
+config/chimera_history
+
 # Workspace loot (aktif çalışma alanları; iskelet git'te tutulmaz)
 config/workspaces/
 !config/workspaces/.gitkeep

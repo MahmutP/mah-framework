@@ -1007,7 +1007,8 @@ class Handler(BaseHandler):
                 if cmd_lower == "runmodule":
                     print(
                         "[!] Kullanım: runmodule <modül_adı> [fonksiyon]\n"
-                        "    Örnek : runmodule example_post run\n"
+                        "    Örnek   : runmodule enum_system run\n"
+                        "    Modül adı dosya adıdır (uzantısız): enum_system.py → enum_system\n"
                         "    Yüklü modüller: listmodules | Yerel modüller: modules"
                     )
                     continue

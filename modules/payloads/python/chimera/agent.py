@@ -6,6 +6,7 @@ Sadece Python 3 standart kütüphaneleri kullanır.
 
 import base64
 import contextlib
+import inspect
 import os
 import platform
 import random
@@ -3747,6 +3748,32 @@ class ChimeraAgent:
             and getattr(obj, "__module__", None) == module_name
         )
 
+    @staticmethod
+    def _runmodule_usage(
+        module_name: str, func_name: str, func: object, sig: object = None
+    ) -> str:
+        """Fonksiyon imzasından çalıştırma örneği üretir."""
+        if sig is None:
+            try:
+                sig = inspect.signature(func)
+            except (TypeError, ValueError):
+                return f"runmodule {module_name} {func_name}"
+
+        params: list[str] = []
+        for param in sig.parameters.values():
+            if param.kind in (
+                inspect.Parameter.VAR_POSITIONAL,
+                inspect.Parameter.VAR_KEYWORD,
+            ):
+                continue
+            if param.default is inspect.Parameter.empty:
+                params.append(f"<{param.name}>")
+            else:
+                params.append(f"[{param.name}]")
+
+        tail = f" {' '.join(params)}" if params else ""
+        return f"runmodule {module_name} {func_name}{tail}"
+
     def execute_command(self, cmd: str) -> str:
         """Sistem komutu çalıştırır.
 
@@ -4083,7 +4110,11 @@ class ChimeraAgent:
                 # Format: loadmodule <name> <b64_code>
                 parts = cmd.split(" ", 2)
                 if len(parts) < 3:
-                    return "[!] Kullanım: loadmodule <name> <b64_code>"
+                    return (
+                        "[!] Bu komut ajan tarafında base64 içerik bekler.\n"
+                        "    Sizin kullanmanız gereken: loadmodule <ad_veya_yol>\n"
+                        "    Örnek: loadmodule enum_system  →  runmodule enum_system run"
+                    )
 
                 module_name = parts[1]
                 b64_code = parts[2]
@@ -4109,20 +4140,27 @@ class ChimeraAgent:
                     )
 
                 default_func = "run" if "run" in funcs else funcs[0]
+                usage = self._runmodule_usage(
+                    module_name, default_func, getattr(mod, default_func)
+                )
                 return (
                     f"[+] Modül '{module_name}' başarıyla yüklendi.\n"
                     f"    Fonksiyonlar: {', '.join(funcs)}\n"
-                    f"    Çalıştır: runmodule {module_name} {default_func}"
+                    f"    Çalıştır: {usage}"
                 )
             except Exception as e:
                 return f"[!] Modül yükleme hatası: {e!s}"
 
-        elif cmd_lower.startswith("runmodule "):
+        elif cmd_lower == "runmodule" or cmd_lower.startswith("runmodule "):
             try:
                 # Format: runmodule <name> [func] [args...]
                 parts = cmd.strip().split()
                 if len(parts) < 2:
-                    return "[!] Kullanım: runmodule <name> [func]"
+                    return (
+                        "[!] Kullanım: runmodule <modül_adı> [fonksiyon]\n"
+                        "    Örnek   : runmodule example_post run\n"
+                        "    Yüklü modüller: listmodules | Yerel modüller: modules"
+                    )
 
                 # Argüman olarak gelen modül adı da virgülle yazılabilir: 'runmodule foo,'.
                 module_name = parts[1].rstrip(" ,")
@@ -4130,22 +4168,47 @@ class ChimeraAgent:
                 args = [arg.rstrip(",") for arg in parts[3:]]
 
                 if module_name not in self.loaded_modules:
+                    known = ", ".join(sorted(self.loaded_modules)) or "yok"
                     return (
-                        f"[!] Hata: '{module_name}' modülü yüklü değil. "
-                        "Yüklemek için: loadmodule <dosya> — liste: listmodules"
+                        f"[!] Hata: '{module_name}' modülü yüklü değil.\n"
+                        f"    Yüklü modüller: {known}  (liste: listmodules)\n"
+                        "    Kullanım: loadmodule <ad_veya_yol>  →  runmodule <ad> [fonksiyon]\n"
+                        f"    Örnek   : loadmodule {module_name}  →  "
+                        f"runmodule {module_name} run"
                     )
 
                 mod = self.loaded_modules[module_name]
+                funcs = self._module_functions(mod)
 
-                if not hasattr(mod, func_name):
-                    available = ", ".join(self._module_functions(mod)) or "yok"
+                if not callable(getattr(mod, func_name, None)):
+                    available = ", ".join(funcs) or "yok"
+                    default_func = "run" if "run" in funcs else (funcs[0] if funcs else "run")
                     return (
-                        f"[!] Hata: '{func_name}' fonksiyonu bulunamadı. "
-                        f"Mevcut fonksiyonlar: {available}"
+                        f"[!] Hata: '{func_name}' fonksiyonu bulunamadı.\n"
+                        f"    Mevcut fonksiyonlar: {available}\n"
+                        "    Kullanım: runmodule <modül> [fonksiyon]  (varsayılan: run)\n"
+                        f"    Örnek   : runmodule {module_name} {default_func}"
                     )
 
                 # Fonksiyonu çalıştır
                 func = getattr(mod, func_name)
+
+                # Argümanları çağırmadan önce imzaya göre doğrula; yanlış
+                # kullanımda hedefte traceback yerine örnek komut dön.
+                try:
+                    sig = inspect.signature(func)
+                except (TypeError, ValueError):
+                    sig = None
+                if sig is not None:
+                    try:
+                        sig.bind(*args)
+                    except TypeError as exc:
+                        return (
+                            f"[!] Hata: '{func_name}' argümanları uyuşmuyor: {exc}\n"
+                            "    Doğru kullanım: "
+                            f"{self._runmodule_usage(module_name, func_name, func, sig)}\n"
+                            "    Fonksiyonlar: listmodules"
+                        )
 
                 # Argümanları dinamik olarak ilet
                 if args:

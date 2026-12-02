@@ -437,6 +437,7 @@ class TestChimeraGenerate(unittest.TestCase):
             "io",
             "tempfile",
             "contextlib",
+            "inspect",
             "mss",
             "PIL",
             "winreg",

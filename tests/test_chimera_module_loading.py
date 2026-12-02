@@ -54,7 +54,7 @@ class TestModuleLoading(unittest.TestCase):
 
         self.assertIn("başarıyla yüklendi", result)
         self.assertIn("add, hello", result)
-        self.assertIn("runmodule testmod add", result)
+        self.assertIn("Çalıştır: runmodule testmod add <a> <b>", result)
         self.assertIn("testmod", self.agent.loaded_modules)
 
     def test_loadmodule_without_public_functions(self):
@@ -106,6 +106,15 @@ class TestModuleLoading(unittest.TestCase):
 
         self.assertIn("yüklü değil", result)
         self.assertIn("listmodules", result)
+        self.assertIn("Örnek   : loadmodule nonexistent", result)
+        self.assertIn("runmodule nonexistent run", result)
+
+    def test_runmodule_without_arguments_shows_usage(self):
+        """Argümansız runmodule kullanım örneği döndürür."""
+        result = self.agent.execute_command("runmodule")
+
+        self.assertIn("Kullanım: runmodule <modül_adı> [fonksiyon]", result)
+        self.assertIn("runmodule example_post run", result)
 
     def test_runmodule_function_not_found_lists_available(self):
         """Olmayan fonksiyon çağrısında mevcut fonksiyonlar listelenir."""
@@ -117,6 +126,18 @@ class TestModuleLoading(unittest.TestCase):
 
         self.assertIn("fonksiyonu bulunamadı", result)
         self.assertIn("Mevcut fonksiyonlar: foo", result)
+        self.assertIn("Örnek   : runmodule testmod foo", result)
+
+    def test_runmodule_argument_mismatch_shows_signature(self):
+        """Eksik argümanda traceback yerine imzaya dayalı örnek verilir."""
+        self.agent.execute_command(
+            "loadmodule greeter " + _b64("def greet(name):\n    return name\n")
+        )
+
+        result = self.agent.execute_command("runmodule greeter greet")
+
+        self.assertIn("argümanları uyuşmuyor", result)
+        self.assertIn("Doğru kullanım: runmodule greeter greet <name>", result)
 
     def test_listmodules_empty(self):
         """Hiç modül yüklenmemişken yol gösterilir."""

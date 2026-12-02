@@ -121,7 +121,7 @@ Send Python modules to the target via the Handler and execute them directly in R
     chimera (1) > loadmodule modules/post/chimera/example_post.py
     ```
 *   **listmodules:** Lists the modules loaded in the agent's memory together with their public functions.
-*   **runmodule <module_name> [function]:** Calls a public function of a loaded module. Defaults to `run`; a wrong name lists the available functions. A trailing comma is ignored.
+*   **runmodule <module_name> [function]:** Calls a public function of a loaded module. Defaults to `run`; a wrong name lists the available functions. A trailing comma is ignored. If the function name or its arguments are wrong, the agent shows the correct usage based on the function signature (for example `runmodule greeter greet <name>`).
     ```
     chimera (1) > runmodule example_post run
     chimera (1) > runmodule example_post network
@@ -298,7 +298,7 @@ Handler üzerinden hedefe Python modülleri gönderip doğrudan RAM üzerinde ç
     chimera (1) > loadmodule modules/post/chimera/example_post.py
     ```
 *   **listmodules:** Ajanın belleğine yüklenmiş modülleri public fonksiyonlarıyla birlikte listeler.
-*   **runmodule <modül_ismi> [fonksiyon]:** Yüklü modülün public bir fonksiyonunu çağırır. Varsayılan `run`'dır; yanlış isim verilirse mevcut fonksiyonlar listelenir. Sondaki virgül yok sayılır.
+*   **runmodule <modül_ismi> [fonksiyon]:** Yüklü modülün public bir fonksiyonunu çağırır. Varsayılan `run`'dır; yanlış isim verilirse mevcut fonksiyonlar listelenir. Sondaki virgül yok sayılır. Fonksiyon adı veya argümanlar yanlışsa ajan, fonksiyon imzasından doğru kullanımı gösterir (örn. `runmodule greeter greet <name>`).
     ```
     chimera (1) > runmodule example_post run
     chimera (1) > runmodule example_post network

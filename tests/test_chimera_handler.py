@@ -50,16 +50,97 @@ class TestChimeraModuleDiscovery(unittest.TestCase):
 
     def test_format_lists_usage_hints(self):
         modules = [
-            {"name": "alpha", "path": "/tmp/alpha.py", "summary": "Alpha modülü"}
+            {
+                "name": "alpha",
+                "path": "/tmp/alpha.py",
+                "summary": "Alpha modülü",
+                "imports": ["os"],
+                "non_stdlib": [],
+                "bridge": False,
+                "error": "",
+            }
         ]
 
         text = format_local_modules(modules, "/tmp")
 
-        self.assertIn("Yüklenebilir yerel modüller", text)
+        self.assertIn("Doğrudan yüklenebilir agent modülleri", text)
         self.assertIn("alpha", text)
         self.assertIn("loadmodule", text)
         self.assertIn("runmodule", text)
         self.assertIn("listmodules", text)
+
+    def test_format_groups_bridge_modules_separately(self):
+        modules = [
+            {
+                "name": "plain",
+                "path": "/tmp/plain.py",
+                "summary": "",
+                "imports": ["os"],
+                "non_stdlib": [],
+                "bridge": False,
+                "error": "",
+            },
+            {
+                "name": "bridged",
+                "path": "/tmp/bridged.py",
+                "summary": "",
+                "imports": ["core.module"],
+                "non_stdlib": ["core"],
+                "bridge": True,
+                "error": "",
+            },
+        ]
+
+        text = format_local_modules(modules, "/tmp")
+
+        self.assertIn("Doğrudan yüklenebilir agent modülleri", text)
+        self.assertIn("Framework post modülleri", text)
+        self.assertIn("bridged", text)
+
+    def test_analyze_detects_bridge_and_agent_imports(self):
+        import tempfile
+        from pathlib import Path
+
+        from modules.payloads.python.chimera.handler import (
+            analyze_local_module,
+            module_load_blocker,
+        )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "bridge.py"
+            path.write_text(
+                "from core.module import BaseModule\n"
+                'AGENT_CODE = r"""\n'
+                "import os\n"
+                "def run():\n"
+                "    return os.name\n"
+                '"""\n',
+                encoding="utf-8",
+            )
+
+            info = analyze_local_module(path)
+
+            self.assertTrue(info["bridge"])
+            self.assertIn("core", info["non_stdlib"])
+            self.assertEqual(info["agent_imports"], ["os"])
+            self.assertEqual(info["agent_non_stdlib"], [])
+            self.assertIsNone(module_load_blocker(info))
+
+    def test_blocker_rejects_third_party_import_unless_forced(self):
+        from modules.payloads.python.chimera.handler import module_load_blocker
+
+        info = {
+            "name": "richmod",
+            "path": "/tmp/richmod.py",
+            "summary": "",
+            "imports": ["rich"],
+            "non_stdlib": ["rich"],
+            "bridge": False,
+            "error": "",
+        }
+
+        self.assertIn("standart kütüphanesi", module_load_blocker(info))
+        self.assertIsNone(module_load_blocker(info, force=True))
 
     def test_format_handles_missing_directory(self):
         text = format_local_modules([], "/tmp/does-not-exist")
@@ -144,10 +225,69 @@ class TestChimeraHandler(unittest.TestCase):
         self.handler.interactive_session()
 
         output = "\n".join(str(call.args[0]) for call in mock_print.call_args_list)
-        self.assertIn("Yüklenebilir yerel modüller", output)
+        self.assertIn("Doğrudan yüklenebilir agent modülleri", output)
         self.assertIn("enum_system", output)
         self.assertIn("loadmodule", output)
         self.assertIn("runmodule", output)
+
+    @patch("modules.payloads.python.chimera.handler.print")
+    @patch("builtins.input", side_effect=["load modules", KeyboardInterrupt])
+    def test_load_modules_shorthand_lists_modules(self, mock_input, mock_print):
+        """'load modules' yanlış yazımı hedef shell'e gitmeden listeye yönlendirilir."""
+        self.handler.session_id = 3
+
+        self.handler.interactive_session()
+
+        output = "\n".join(str(call.args[0]) for call in mock_print.call_args_list)
+        self.assertIn("Doğrudan yüklenebilir agent modülleri", output)
+        self.assertNotIn("command not found", output)
+
+    @patch("modules.payloads.python.chimera.handler.print")
+    @patch("builtins.input", side_effect=["load module enum_system", KeyboardInterrupt])
+    def test_load_module_shorthand_suggests_loadmodule(self, mock_input, mock_print):
+        """'load module <ad>' yanlış yazımı doğru komutu önerir."""
+        self.handler.session_id = 3
+
+        self.handler.interactive_session()
+
+        output = "\n".join(str(call.args[0]) for call in mock_print.call_args_list)
+        self.assertIn("doğrusu: loadmodule enum_system", output)
+
+    @patch("modules.payloads.python.chimera.handler.sys.stdin")
+    @patch("modules.payloads.python.chimera.handler.readline")
+    def test_enable_line_editing_skips_non_tty(self, mock_readline, mock_stdin):
+        """TTY olmayan akışta (test, pipe) readline'a dokunulmaz."""
+        mock_stdin.isatty.return_value = False
+
+        self.handler._enable_line_editing()
+
+        mock_readline.read_history_file.assert_not_called()
+
+    def test_enable_line_editing_loads_history_on_tty(self):
+        """TTY oturumunda geçmiş dosyası okunur ve ok tuşları etkinleştirilir."""
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            history = os.path.join(tmp, "chimera_history")
+            with (
+                patch(
+                    "modules.payloads.python.chimera.handler.sys.stdin"
+                ) as mock_stdin,
+                patch(
+                    "modules.payloads.python.chimera.handler.readline"
+                ) as mock_readline,
+                patch("modules.payloads.python.chimera.handler.atexit") as mock_atexit,
+                patch(
+                    "modules.payloads.python.chimera.handler.HISTORY_FILE", history
+                ),
+            ):
+                mock_stdin.isatty.return_value = True
+
+                self.handler._enable_line_editing()
+
+            mock_readline.read_history_file.assert_called_once()
+            mock_readline.parse_and_bind.assert_called_with("tab: complete")
+            mock_atexit.register.assert_called_once()
 
     @patch("ssl.SSLContext")
     @patch("builtins.print")

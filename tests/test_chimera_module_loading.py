@@ -82,15 +82,23 @@ class TestModuleLoading(unittest.TestCase):
         self.assertNotIn("broken", self.agent.loaded_modules)
 
     def test_runmodule_success(self):
-        """Yüklenmiş modülün fonksiyonu çalıştırılır."""
+        """Yüklenmiş modülün fonksiyonu çalıştırılır (sondaki virgül tolere edilir)."""
         self.agent.execute_command(
             "loadmodule greeter "
             + _b64("def greet(name):\n    return f'Merhaba, {name}!'\n")
         )
 
-        result = self.agent.execute_command("runmodule greeter greet Chimera")
+        result = self.agent.execute_command("runmodule greeter, greet Chimera,")
 
         self.assertEqual(result, "Merhaba, Chimera!")
+
+    def test_runmodule_default_function(self):
+        """Fonksiyon verilmezse 'run' çağrılır; modül adındaki virgül tolere edilir."""
+        self.agent.execute_command(
+            "loadmodule runner " + _b64("def run():\n    return 'default'\n")
+        )
+
+        self.assertEqual(self.agent.execute_command("runmodule runner,"), "default")
 
     def test_runmodule_module_not_loaded(self):
         """Yüklenmemiş modül çalıştırma hatası yol gösterir."""

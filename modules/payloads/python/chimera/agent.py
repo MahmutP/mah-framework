@@ -4117,16 +4117,17 @@ class ChimeraAgent:
             except Exception as e:
                 return f"[!] Modül yükleme hatası: {e!s}"
 
-        elif cmd.startswith("runmodule "):
+        elif cmd_lower.startswith("runmodule "):
             try:
                 # Format: runmodule <name> [func] [args...]
-                parts = cmd.strip().split(" ")
+                parts = cmd.strip().split()
                 if len(parts) < 2:
                     return "[!] Kullanım: runmodule <name> [func]"
 
-                module_name = parts[1]
-                func_name = parts[2] if len(parts) > 2 else "run"
-                args = parts[3:]
+                # Argüman olarak gelen modül adı da virgülle yazılabilir: 'runmodule foo,'.
+                module_name = parts[1].rstrip(" ,")
+                func_name = parts[2].strip(" ,") if len(parts) > 2 else "run"
+                args = [arg.rstrip(",") for arg in parts[3:]]
 
                 if module_name not in self.loaded_modules:
                     return (

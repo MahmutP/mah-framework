@@ -111,22 +111,30 @@ File upload, download, and directory management operations.
 #### 2.5. In-Memory Module Loading
 Send Python modules to the target via the Handler and execute them directly in RAM. Nothing is written to the disk.
 
-*   **modules** (or bare **loadmodule**): Lists the modules available on the operator side (`modules/post/chimera/`) with their one-line description. Start here if you do not know what can be loaded.
+*   **modules** (or bare **loadmodule**): Lists the modules under `modules/post/chimera/`, grouped by how they can be loaded. Start here if you do not know what is available.
     ```
     chimera (1) > modules
     ```
-*   **loadmodule <module_path/.py_file>:** Reads the file **on your machine**, base64-encodes it and loads it into the agent's memory. Passing a directory lists that directory instead.
+*   **loadmodule [--force] <name|path>:** Reads the file **on your machine**, base64-encodes it and loads it into the agent's memory. Passing a directory lists that directory instead. The module name is always the file name without `.py`, so `loadmodule modules/post/chimera/example_post.py` is later called as `runmodule example_post`.
     ```
+    chimera (1) > loadmodule example_post
     chimera (1) > loadmodule modules/post/chimera/example_post.py
     ```
 *   **listmodules:** Lists the modules loaded in the agent's memory together with their public functions.
-*   **runmodule <module_name> [function]:** Calls a public function of a loaded module. Defaults to `run`; a wrong name lists the available functions.
+*   **runmodule <module_name> [function]:** Calls a public function of a loaded module. Defaults to `run`; a wrong name lists the available functions. A trailing comma is ignored.
     ```
     chimera (1) > runmodule example_post run
     chimera (1) > runmodule example_post network
     ```
 
-Module contract: a single `.py` file, standard library only (no third-party packages), no top-level work, public functions return `str`. Module name is the file name without the extension; loading the same name again overwrites the previous one, and loaded modules are lost when the agent restarts.
+There are two kinds of modules in `modules/post/chimera/`:
+
+1.  **Direct agent module** (e.g. `example_post.py`): a single file that only uses the Python standard library. It is sent as-is with `loadmodule`.
+2.  **Framework post module** (e.g. `enum_system.py`, `cred_harvest.py`, `env_secrets.py`, `process_av_check.py`): a `BaseModule` used in the framework console with `use post/chimera/<name>` → `set SESSION <id>` → `run`. The file itself imports `core.*` on the operator side; only the embedded `AGENT_CODE` string is standard-library code. `loadmodule` detects this and sends **only `AGENT_CODE`**, so `loadmodule enum_system` → `runmodule enum_system run` works without touching the target's packages.
+
+The target is assumed to have nothing but the Python standard library. Third-party imports (for example `rich`) are rejected before sending; no `pip install` is performed on the target. `--force` bypasses that check intentionally.
+
+Module contract: a single `.py` file, standard library only, no top-level work, public functions return `str`. Loading the same name again overwrites the previous one, and loaded modules are lost when the agent restarts.
 
 #### 2.6. Surveillance
 Used to monitor user activities and collect information.
@@ -280,22 +288,30 @@ Dosya yükleme, indirme ve dizin yönetimi işlemleri.
 #### 2.5. Modül Yükleme (In-Memory Module Loading)
 Handler üzerinden hedefe Python modülleri gönderip doğrudan RAM üzerinde çalıştırabilirsiniz. Disk'e hiçbir şey yazılmaz.
 
-*   **modules** (veya argümansız **loadmodule**): Operatör tarafında (`modules/post/chimera/`) yüklenebilecek modülleri tek satır açıklamalarıyla listeler. "Hangi modülü yükleyebilirim?" sorusunun cevabı buradadır.
+*   **modules** (veya argümansız **loadmodule**): `modules/post/chimera/` altındaki modülleri yüklenme türüne göre gruplayarak listeler. "Neyi yükleyebilirim?" sorusunun cevabı buradadır.
     ```
     chimera (1) > modules
     ```
-*   **loadmodule <modül_yolu/.py_dosyasi>:** Dosyayı **sizin makinenizde** okur, base64'e çevirir ve ajanın belleğine yükler. Dizin verirseniz o dizini listeler.
+*   **loadmodule [--force] <ad|yol>:** Dosyayı **sizin makinenizde** okur, base64'e çevirir ve ajanın belleğine yükler. Dizin verirseniz o dizini listeler. Modül adı her zaman dosya adıdır (uzantısız); yani `loadmodule modules/post/chimera/example_post.py` sonrasında komut `runmodule example_post` olur.
     ```
+    chimera (1) > loadmodule example_post
     chimera (1) > loadmodule modules/post/chimera/example_post.py
     ```
 *   **listmodules:** Ajanın belleğine yüklenmiş modülleri public fonksiyonlarıyla birlikte listeler.
-*   **runmodule <modül_ismi> [fonksiyon]:** Yüklü modülün public bir fonksiyonunu çağırır. Varsayılan `run`'dır; yanlış isim verilirse mevcut fonksiyonlar listelenir.
+*   **runmodule <modül_ismi> [fonksiyon]:** Yüklü modülün public bir fonksiyonunu çağırır. Varsayılan `run`'dır; yanlış isim verilirse mevcut fonksiyonlar listelenir. Sondaki virgül yok sayılır.
     ```
     chimera (1) > runmodule example_post run
     chimera (1) > runmodule example_post network
     ```
 
-Modül sözleşmesi: tek `.py` dosyası, yalnızca standart kütüphane (üçüncü parti paket yok), üst seviyede iş yapmayan, public fonksiyonları `str` döndüren modüller. Modül adı dosya adıdır (uzantısız); aynı adla ikinci yükleme öncekini ezer ve ajan yeniden başlarsa yüklü modüller kaybolur.
+`modules/post/chimera/` altında iki tür modül vardır:
+
+1.  **Doğrudan ajan modülü** (örn. `example_post.py`): tek dosya, yalnızca Python standart kütüphanesi. `loadmodule` ile olduğu gibi gönderilir.
+2.  **Framework post modülü** (örn. `enum_system.py`, `cred_harvest.py`, `env_secrets.py`, `process_av_check.py`): framework konsolunda `use post/chimera/<ad>` → `set SESSION <id>` → `run` ile kullanılan `BaseModule`. Dosyanın kendisi operatör tarafında `core.*` import eder; hedefe giden kısım gömülü `AGENT_CODE` dizgisidir ve yalnızca stdlib kullanır. `loadmodule` bunu algılar ve **yalnızca `AGENT_CODE`'u** gönderir; yani `loadmodule enum_system` → `runmodule enum_system run` hedefe hiçbir paket kurmadan çalışır.
+
+Hedefte yalnızca Python standart kütüphanesi olduğu varsayılır. Üçüncü parti import'lar (örn. `rich`) gönderilmeden önce reddedilir; hedefe `pip install` yapılmaz. `--force` bu kontrolü bilinçli olarak atlar.
+
+Modül sözleşmesi: tek `.py` dosyası, yalnızca standart kütüphane, üst seviyede iş yapmayan, public fonksiyonları `str` döndüren modüller. Aynı adla ikinci yükleme öncekini ezer ve ajan yeniden başlarsa yüklü modüller kaybolur.
 
 #### 2.6. Gözetleme (Surveillance)
 Kullanıcı aktivitelerini izlemek ve bilgi toplamak için kullanılır.

@@ -109,6 +109,38 @@ class TestSessionManager(unittest.TestCase):
         # Session listesi boş olmalı
         self.assertEqual(len(self.session_manager.sessions), 0)
 
+    def test_get_all_sessions_returns_copy(self):
+        # §8.4 regresyonu: dönen dict iç duruma bağlı olmamalı; aksi halde
+        # çağıran üzerinde dönerken başka thread 'dictionary changed size' atar.
+        self.session_manager.add_session(MagicMock(), {"host": "127.0.0.1", "port": 1})
+        snapshot = self.session_manager.get_all_sessions()
+        self.assertIsNot(snapshot, self.session_manager.sessions)
+        snapshot[999] = "sahte"
+        self.assertNotIn(999, self.session_manager.sessions)
+
+    def test_session_open_hook_runs_outside_lock(self):
+        # §8.4 regresyonu: ON_SESSION_OPEN kilit DIŞINDA tetiklenmeli. Aksi halde
+        # geri çağrı SessionManager'a girerse non-reentrant Lock ile deadlock olur.
+        observed = {}
+
+        def fake_trigger(hook_type, **kwargs):
+            acquired = self.session_manager.lock.acquire(blocking=False)
+            observed["lock_free"] = acquired
+            if acquired:
+                self.session_manager.lock.release()
+
+        plugin_manager = MagicMock()
+        plugin_manager.trigger_hook.side_effect = fake_trigger
+        shared_state.plugin_manager = plugin_manager
+        try:
+            self.session_manager.add_session(
+                MagicMock(), {"host": "127.0.0.1", "port": 2}
+            )
+        finally:
+            shared_state.plugin_manager = None
+
+        self.assertTrue(observed.get("lock_free"))
+
 
 if __name__ == "__main__":
     unittest.main()

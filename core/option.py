@@ -122,6 +122,15 @@ class Option:
             )
             return False
 
+        # choices tanımlıysa üyelik kontrolü yap. None ('unset' akışı) muaf.
+        if new_value is not None and self.choices and new_value not in self.choices:
+            print(
+                f"[bold red]Hata:[/bold red] '{new_value}' değeri '{self.name}' "
+                f"için geçersiz — geçerli değerler: {', '.join(str(c) for c in self.choices)}. "
+                f"Değişiklik uygulanmadı, mevcut değer korundu: '{self._value}'."
+            )
+            return False
+
         self._value = new_value
         return True
 

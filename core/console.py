@@ -105,6 +105,11 @@ class Console:
         # Konsol döngüsünün çalışıp çalışmadığını kontrol eden bayrak
         self.running = True
 
+        # shutdown() yalnızca bir kez tam çalışsın diye idempotent bayrak.
+        # running'e bağlanamaz: EOF/ardışık hatalar running'i zaten False yapar,
+        # bu durumda finally'deki shutdown() kapanış adımlarını atlardı.
+        self._shutdown_done = False
+
     def _create_session(self) -> PromptSession:
         """
         prompt_toolkit oturumunu (session) oluşturur ve yapılandırır.
@@ -301,8 +306,9 @@ class Console:
         Konsolu güvenli bir şekilde kapatmak için çağrılır.
         Kapanış hook'larını tetikler ve döngüyü sonlandırır.
         """
-        if not self.running:  # Zaten kapalıysa işlem yapma
+        if self._shutdown_done:  # Kapanış adımları zaten çalıştıysa tekrar etme
             return
+        self._shutdown_done = True
 
         # Otomatik kayıt kontrolü
         if shared_state.is_recording and shared_state.recorded_commands:

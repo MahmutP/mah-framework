@@ -63,21 +63,23 @@ class SessionManager:
             # Bir sonraki ID'yi hazırla
             self.next_session_id += 1
 
-            # Eklentilere (plugin) haber ver
-            try:
-                from core.hooks import HookType
-                from core.shared_state import shared_state
+        # Eklentilere (plugin) haber ver — kilit DIŞINDA: plugin geri çağrısı
+        # SessionManager'a tekrar girerse self-deadlock olmasın (remove_session
+        # ve shutdown_all ile aynı desen).
+        try:
+            from core.hooks import HookType
+            from core.shared_state import shared_state
 
-                if shared_state.plugin_manager:
-                    shared_state.plugin_manager.trigger_hook(
-                        HookType.ON_SESSION_OPEN,
-                        session_id=session_id,
-                        info=connection_info,
-                    )
-            except Exception:
-                pass
+            if shared_state.plugin_manager:
+                shared_state.plugin_manager.trigger_hook(
+                    HookType.ON_SESSION_OPEN,
+                    session_id=session_id,
+                    info=connection_info,
+                )
+        except Exception:
+            pass
 
-            return session_id
+        return session_id
 
     def remove_session(self, session_id: int) -> None:
         """
@@ -114,14 +116,19 @@ class SessionManager:
         """
         ID'si verilen oturumun bilgilerini döndürür.
         """
-        return self.sessions.get(session_id)
+        # Kilit altında oku: handler thread'leri aynı anda sessions'ı değiştirebilir.
+        with self.lock:
+            return self.sessions.get(session_id)
 
     def get_all_sessions(self) -> dict[int, Any]:
         """
         Aktif tüm oturumları döndürür.
         'sessions' komutu tarafından listeleme yapmak için kullanılır.
         """
-        return self.sessions
+        # Kopya döndür: çağıran dict üzerinde dönerken başka thread ekleme/silme
+        # yaparsa 'dictionary changed size during iteration' hatası olmasın.
+        with self.lock:
+            return dict(self.sessions)
 
     def update_session_activity(self, session_id: int) -> None:
         """

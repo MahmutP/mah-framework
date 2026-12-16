@@ -43,6 +43,41 @@ class TestOptionChoicesValidation(unittest.TestCase):
         self.assertTrue(opt.set_value("herhangi-bir-sey"))
         self.assertEqual(opt.value, "herhangi-bir-sey")
 
+    def test_bool_choices_accept_string_values(self):
+        opt = Option(
+            name="OBFUSCATE",
+            value=False,
+            required=False,
+            description="Obfuscation seçeneği",
+            choices=[True, False],
+        )
+        for raw, expected in [
+            ("True", True),
+            ("true", True),
+            ("False", False),
+            ("false", False),
+            (True, True),
+            (False, False),
+        ]:
+            self.assertTrue(opt.set_value(raw))
+            self.assertIs(opt.value, expected)
+
+        self.assertFalse(opt.set_value("gecersiz"))
+        self.assertIs(opt.value, False)
+
+    def test_string_choices_case_insensitive_normalized(self):
+        opt = Option(
+            name="FLAG",
+            value="false",
+            required=False,
+            description="String bool seçeneği",
+            choices=["true", "false"],
+        )
+        self.assertTrue(opt.set_value("True"))
+        self.assertEqual(opt.value, "true")
+        self.assertTrue(opt.set_value(False))
+        self.assertEqual(opt.value, "false")
+
 
 if __name__ == "__main__":
     unittest.main()

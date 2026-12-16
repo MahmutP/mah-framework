@@ -90,6 +90,32 @@ class Option:
         """
         return self._value
 
+    def _match_choice(self, new_value: Any) -> tuple[bool, Any]:
+        """Verilen değeri ``self.choices`` ile eşleştirir.
+
+        CLI üzerinden gelen string değerleri (örn. ``"True"``, ``"true"``)
+        ``bool`` seçeneklerle (``[True, False]``) ve string seçeneklerle
+        büyük/küçük harf duyarsız olarak eşleştirir; eşleşen kanonik
+        seçeneği döndürür.
+        """
+        for choice in self.choices:
+            if isinstance(choice, bool) or isinstance(new_value, bool):
+                if type(choice) is type(new_value) and choice == new_value:
+                    return True, choice
+            elif new_value == choice:
+                return True, choice
+
+        if isinstance(new_value, (str, bool)):
+            needle = str(new_value).strip().lower()
+            for choice in self.choices:
+                if isinstance(choice, bool) and needle in ("true", "false"):
+                    if (needle == "true") is choice:
+                        return True, choice
+                elif isinstance(choice, str) and choice.lower() == needle:
+                    return True, choice
+
+        return False, new_value
+
     def set_value(self, new_value: Any) -> bool:
         """Değeri (varsa normalizer ile dönüştürüp) doğrular ve uygular.
 
@@ -123,13 +149,16 @@ class Option:
             return False
 
         # choices tanımlıysa üyelik kontrolü yap. None ('unset' akışı) muaf.
-        if new_value is not None and self.choices and new_value not in self.choices:
-            print(
-                f"[bold red]Hata:[/bold red] '{new_value}' değeri '{self.name}' "
-                f"için geçersiz — geçerli değerler: {', '.join(str(c) for c in self.choices)}. "
-                f"Değişiklik uygulanmadı, mevcut değer korundu: '{self._value}'."
-            )
-            return False
+        if new_value is not None and self.choices:
+            matched, resolved_value = self._match_choice(new_value)
+            if not matched:
+                print(
+                    f"[bold red]Hata:[/bold red] '{new_value}' değeri '{self.name}' "
+                    f"için geçersiz — geçerli değerler: {', '.join(str(c) for c in self.choices)}. "
+                    f"Değişiklik uygulanmadı, mevcut değer korundu: '{self._value}'."
+                )
+                return False
+            new_value = resolved_value
 
         self._value = new_value
         return True

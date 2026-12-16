@@ -8,7 +8,8 @@
 [![Python Version](https://img.shields.io/badge/python-3.10%2B-blue?style=for-the-badge&logo=python)](https://www.python.org/)
 [![License](https://img.shields.io/badge/license-Apache%202.0-green?style=for-the-badge)](LICENSE)
 [![Maintenance](https://img.shields.io/badge/maintained-yes-brightgreen?style=for-the-badge)](https://github.com/MahmutP/mah-framework/graphs/commit-activity)
-![CI](https://img.shields.io/badge/CI-not%20configured-lightgrey?style=for-the-badge)
+[![Type Checked: mypy](https://img.shields.io/badge/type%20checked-mypy-blue?style=for-the-badge)](https://mypy-lang.org/)
+[![Linter: ruff](https://img.shields.io/badge/linter-ruff-%23261230?style=for-the-badge)](https://docs.astral.sh/ruff/)
 ![Tests](https://img.shields.io/badge/tests-630%20collected-blue?style=for-the-badge)
 
 [🇬🇧 English](#-english) | [🇹🇷 Türkçe](#-türkçe)
@@ -21,6 +22,10 @@
 ## 🇬🇧 English
 
 **Mah Framework** is a modular Command Line Interface (CLI) framework written in Python. Built on modern terminal libraries such as `rich` and `prompt_toolkit`, it provides a flexible infrastructure for adding your own commands, modules, payloads and plugins.
+
+### ⚖️ Ethical Use & Disclaimer
+
+Mah Framework is built for **authorized security testing, education, and research only**. It intentionally ships **without real-world exploits** — the bundled modules are proof-of-concept and learning material. Use it only on systems you own or have explicit written permission to test. You are solely responsible for complying with all applicable laws; the author assumes no liability for misuse or damage.
 
 ### ✨ Key Features
 
@@ -219,19 +224,20 @@ pytest                           # Run all tests
 
 **Mah Framework**, Python ile geliştirilmiş, modüler yapıya sahip ve kolayca genişletilebilir bir Komut Satırı Arayüzü (CLI) çatısıdır. `rich` ve `prompt_toolkit` gibi modern araçlarla güçlendirilmiş bu yapı; kendi komutlarınızı, modüllerinizi, payload'larınızı ve eklentilerinizi ekleyebileceğiniz esnek bir altyapı sunar.
 
+### ⚖️ Etik Kullanım & Sorumluluk Reddi
+
+Mah Framework yalnızca **yetkili güvenlik testleri, eğitim ve araştırma** amacıyla geliştirilmiştir. Bilinçli olarak **gerçek exploit içermez** — sunulan modüller kavram kanıtı (PoC) ve öğrenme materyalidir. Yalnızca size ait olan ya da test etmek için açık yazılı izniniz bulunan sistemlerde kullanın. Tüm yasal sorumluluk kullanıcıya aittir; yazar, kötüye kullanım veya oluşabilecek zararlardan sorumlu tutulamaz.
+
 ### ✨ Özellikler
 
-*   **🧩 Modüler Mimari**: `modules/` ve `commands/` klasörleri sayesinde yeni özellikleri tak-çıkar mantığıyla kolayca ekleyin.
-*   **Modüler Yapı**: Dinamik olarak modül yükleme ve kaldırma.
-*   **Kalıcı Geçmiş**: Komut geçmişi kaydedilir ve oturumlar arası korunur (`~/.mah_history`).
-*   **Gelişmiş CLI**: Renkli çıktı, otomatik tamamlama ve ipuçları.
+*   **🧩 Modüler Mimari**: `modules/` ve `commands/` klasörleri sayesinde yeni özellikleri tak-çıkar mantığıyla ekleyin; modüller çalışma anında yüklenip kaldırılabilir.
+*   **🎨 Modern Arayüz**: `rich` kütüphanesi ile renklendirilmiş, okunaklı ve şık terminal çıktıları.
+*   **🌈 Dinamik Banner**: `pyfiglet` ve `rich` kullanılarak oluşturulan, okunabilir fontlardan seçilen rastgele ve renkli ASCII bannerlar.
+*   **🧠 Akıllı Etkileşim**: `prompt_toolkit` desteği ile otomatik tamamlama ve komut geçmişi.
     *   `Tab`: Otomatik tamamlama
     *   `Ctrl+R`: Geçmişte arama yapma
     *   `Yukarı/Aşağı Ok`: Önceki komutlara gitme
-*   **Payload Yönetimi**: `msfvenom` entegrasyonu ile payload oluşturma.
-*   **🎨 Modern Arayüz**: `rich` kütüphanesi ile renklendirilmiş, okunaklı ve şık terminal çıktıları.
-*   **🌈 Dinamik Banner**: `pyfiglet` ve `rich` kullanılarak oluşturulan, okunabilir fontlardan seçilen rastgele ve renkli ASCII bannerlar.
-*   **🧠 Akıllı Etkileşim**: `prompt_toolkit` desteği ile otomatik tamamlama ve komut geçmişi özellikleri.
+*   **💾 Kalıcı Geçmiş**: Komut geçmişi kaydedilir ve oturumlar arası korunur (`.mah_history`).
 *   **📝 Kapsamlı Loglama**: `loguru` ile güçlendirilmiş bu sistem, uygulama olaylarını, hataları ve komutları `config/logs/` altında kayıt altına alır; otomatik rotasyon ve saklama özelliklerine sahiptir.
 *   **🛠️ Sistem Araçları**: Gereksiz önbellek ve eski log dosyalarını temizlemek için hazır bakım aracı (`pycache_sil.sh`).
 *   **🌐 Ağ Hazırlığı**: Ağ ve sistem yönetimi için `psutil` gibi kütüphane destekleri.
